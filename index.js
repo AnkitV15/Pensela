@@ -1,8 +1,10 @@
-const { app, BrowserWindow, ipcMain, screen } = require("electron");
+const { app, BrowserWindow, ipcMain, screen, globalShortcut } = require("electron");
 const os = require("os");
 const path = require("path");
 const fs = require("fs");
 const screenshot = require("screenshot-desktop");
+
+let textModeActive = false;
 
 function createWindow() {
 	const board = new BrowserWindow({
@@ -33,6 +35,9 @@ function createWindow() {
 	board.setAlwaysOnTop(true, "screen");
 	board.loadFile("board.html");
 	board.setResizable(false);
+
+	// Start with mouse events ignored by default
+	board.setIgnoreMouseEvents(true);
 
 	setTimeout(() => {
 		board.setSize(
@@ -134,17 +139,35 @@ function createWindow() {
 		}
 	});
 
+	// Right-click handler
+	ipcMain.on('right-click-to-mouse-mode', () => {
+		textModeActive = false;
+		controller.webContents.send("set-tool-from-shortcut", "mouse");
+	});
+
 	ipcMain.on("resetBoard", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("resetBoard");
 	});
 	ipcMain.on("eraserMode", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("eraserMode");
 	});
 	ipcMain.on("setMode", (e, arg) => {
+		if (arg === 'mouse') {
+			textModeActive = false;
+			board.setIgnoreMouseEvents(true);
+		} else {
+			board.setIgnoreMouseEvents(false);
+		}
 		board.webContents.send("setMode", arg);
 	});
 
 	ipcMain.on("textMode", () => {
+		textModeActive = true;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("textMode");
 	});
 
@@ -158,8 +181,8 @@ function createWindow() {
 	ipcMain.on("customColor", (e, arg) =>
 		openPicker(
 			controller.getPosition()[0] +
-				arg -
-				Math.floor(screen.getPrimaryDisplay().size.width / 12),
+			arg -
+			Math.floor(screen.getPrimaryDisplay().size.width / 12),
 			controller.getPosition()[1] + controller.getSize()[1] + 10
 		)
 	);
@@ -168,35 +191,55 @@ function createWindow() {
 	});
 
 	ipcMain.on("drawPolygon", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("drawPolygon");
 	});
 	ipcMain.on("drawLine", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("drawLine");
 	});
 	ipcMain.on("drawSquare", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("drawSquare");
 	});
 	ipcMain.on("drawCircle", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("drawCircle");
 	});
 	ipcMain.on("drawTriangle", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("drawTriangle");
 	});
 
 	ipcMain.on("drawTick", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("drawTick");
 	});
 	ipcMain.on("drawCross", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("drawCross");
 	});
 	ipcMain.on("drawStar", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("drawStar");
 	});
 	ipcMain.on("drawFreehand", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("drawFreehand");
 	});
 
 	ipcMain.on("dragMode", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("setMode", "drag");
 		board.webContents.send("dragMode");
 	});
@@ -224,8 +267,8 @@ function createWindow() {
 	ipcMain.on("bgSelect", (e, arg) =>
 		openBackgroundDialog(
 			controller.getPosition()[0] +
-				arg -
-				Math.floor(screen.getPrimaryDisplay().size.width / 12),
+			arg -
+			Math.floor(screen.getPrimaryDisplay().size.width / 12),
 			controller.getPosition()[1] + controller.getSize()[1] + 10
 		)
 	);
@@ -240,6 +283,8 @@ function createWindow() {
 	ipcMain.on("clearBoard", () => board.webContents.send("clearBoard"));
 
 	ipcMain.on("laserCursor", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
 		board.webContents.send("setMode", "laser");
 		board.webContents.send("laserCursor");
 	});
@@ -287,10 +332,22 @@ function createWindow() {
 		board.webContents.send("strokeDecrease")
 	);
 
-	ipcMain.on("arrowSingle", () => board.webContents.send("arrowSingle"));
-	ipcMain.on("arrowDouble", () => board.webContents.send("arrowDouble"));
+	ipcMain.on("arrowSingle", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
+		board.webContents.send("arrowSingle")
+	});
+	ipcMain.on("arrowDouble", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
+		board.webContents.send("arrowDouble")
+	});
 
-	ipcMain.on("highlighter", () => board.webContents.send("highlighter"));
+	ipcMain.on("highlighter", () => {
+		textModeActive = false;
+		board.setIgnoreMouseEvents(false);
+		board.webContents.send("highlighter");
+	});
 
 	if (os.platform() == "win32") {
 		setTimeout(() => {
@@ -302,10 +359,55 @@ function createWindow() {
 			controller.show();
 		}, 1000);
 	}
+
+	globalShortcut.register("T", () => {
+		if (!textModeActive) {
+			controller.webContents.send("set-tool-from-shortcut", "text");
+		}
+	});
+
+	globalShortcut.register("Q", () => {
+		if (!textModeActive) {
+			controller.webContents.send("set-tool-from-shortcut", "pen");
+		}
+	});
+
+	globalShortcut.register("E", () => {
+		if (!textModeActive) {
+			controller.webContents.send("set-tool-from-shortcut", "eraser");
+		}
+	});
+
+	globalShortcut.register("C", () => {
+		if (!textModeActive) {
+			controller.webContents.send("set-tool-from-shortcut", "mouse");
+		}
+	});
+
+	globalShortcut.register("H", () => {
+		if (!textModeActive) {
+			controller.webContents.send("set-tool-from-shortcut", "hide");
+		}
+	});
+
+	globalShortcut.register("X", () => {
+		if (!textModeActive) {
+			controller.webContents.send("set-tool-from-shortcut", "clear");
+		}
+	});
+
+	globalShortcut.register("CommandOrControl+Q", () => {
+		textModeActive = false;
+		controller.webContents.send("set-tool-from-shortcut", "mouse");
+	});
 }
 
 app.commandLine.appendSwitch("enable-transparent-visuals");
 app.disableHardwareAcceleration();
+
+app.on("will-quit", () => {
+	globalShortcut.unregisterAll();
+});
 
 app.whenReady().then(() => {
 	os.platform() == "linux" ? setTimeout(createWindow, 1000) : createWindow();

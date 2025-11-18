@@ -167,3 +167,26 @@ $(".tool-item.arrow.single").on("click", () => ipcRenderer.send("arrowSingle"));
 $(".tool-item.arrow.double").on("click", () => ipcRenderer.send("arrowDouble"));
 
 $(".tool-item.highlighter").on("click", () => ipcRenderer.send("highlighter"));
+
+ipcRenderer.on('set-tool-from-shortcut', (e, tool) => {
+	switch (tool) {
+		case 'pen':
+			$('.tool-item.pen').click();
+			break;
+		case 'eraser':
+			$('.tool-item.eraser').click();
+			break;
+		case 'mouse':
+			$('.tool-item.mouse').click();
+			break;
+		case 'text':
+			$('.tool-item.text').click();
+			break;
+		case 'hide':
+			$('.tool-item.visibility').click();
+			break;
+		case 'clear':
+			$('.tool-item.clear').click();
+			break;
+	}
+});

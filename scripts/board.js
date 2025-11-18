@@ -502,9 +502,9 @@ ipcRenderer.on("arrowSingle", () => {
 		F = {},
 		G = {},
 		H = {},
-		I = {},
-		m = 0,
-		theta = 0;
+		I = {};
+	(m = 0),
+	(theta = 0);
 
 	let anim = new Konva.Animation((f) => {
 		H = { x: x, y: y };
@@ -610,7 +610,8 @@ ipcRenderer.on("arrowDouble", () => {
 		J = {},
 		K = {},
 		L = {};
-	(m = 0), (theta = 0);
+	(m = 0),
+	(theta = 0);
 
 	let anim = new Konva.Animation((f) => {
 		F = { x: x, y: y };
@@ -947,4 +948,9 @@ ipcRenderer.on("screenshot", () => {
 		layer.add(masterBoard);
 		stage.add(layer);
 	}, 100);
+});
+
+window.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  ipcRenderer.send('right-click-to-mouse-mode');
 });
